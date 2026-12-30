@@ -1,0 +1,1562 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>语境译读 · BookContextTranslator — 专为 macOS 图书打造的语境翻译与英语精读助手</title>
+  <meta name="description" content="专为 macOS Apple Books 打造的原生菜单栏上下文翻译与英语精读助手。全屏毛玻璃悬浮窗、自动清理摘录尾巴、语境翻译、难词熟词僻义精讲、原生发音与无痕剪贴板恢复。" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <style>
+    :root {
+      --bg: #FAF9F6;
+      --surface: #FFFFFF;
+      --surface-muted: #F3F1EC;
+      --ink: #18181B;
+      --ink-secondary: #52525B;
+      --ink-tertiary: #8A8A93;
+      --border: rgba(24, 24, 27, 0.09);
+      --border-strong: rgba(24, 24, 27, 0.16);
+      --accent: #18181B;
+      --accent-soft: rgba(24, 24, 27, 0.06);
+      --highlight: #FDE68A;
+      --highlight-bg: rgba(251, 191, 36, 0.28);
+      --amber: #B45309;
+      --blue: #2563EB;
+      --green: #15803D;
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Helvetica Neue", sans-serif;
+      --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Helvetica Neue", sans-serif;
+      --font-serif: "New York", "Iowan Old Style", Georgia, "Songti SC", "Noto Serif SC", serif;
+      --font-mono: "SF Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --shadow-hud: 0 24px 60px -12px rgba(24, 24, 27, 0.18), 0 4px 16px -4px rgba(24, 24, 27, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      --shadow-card: 0 1px 2px rgba(24, 24, 27, 0.04), 0 12px 32px -16px rgba(24, 24, 27, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      line-height: 1.65;
+      font-size: 15px;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1020px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Navigation */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(250, 249, 246, 0.94);
+      backdrop-filter: saturate(160%) blur(14px);
+      -webkit-backdrop-filter: saturate(160%) blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav {
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      font-size: 15px;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: var(--ink);
+      color: #FAF9F6;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-sub {
+      color: var(--ink-tertiary);
+      font-weight: 400;
+      font-size: 13px;
+      margin-left: 2px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 14px;
+      color: var(--ink-secondary);
+    }
+
+    .nav-links a:hover {
+      color: var(--ink);
+    }
+
+    .nav-github {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink) !important;
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .nav-github:hover {
+      background: var(--surface-muted);
+      border-color: rgba(24, 24, 27, 0.28);
+    }
+
+    /* Hero */
+    .hero {
+      padding: 76px 0 48px;
+      text-align: center;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12.5px;
+      color: var(--ink-secondary);
+      margin-bottom: 24px;
+    }
+
+    .eyebrow-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--amber);
+    }
+
+    .hero h1 {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 650;
+      letter-spacing: -0.03em;
+      line-height: 1.18;
+      color: var(--ink);
+      max-width: 760px;
+      margin: 0 auto 18px;
+    }
+
+    .hero-desc {
+      font-size: clamp(15.5px, 1.8vw, 17.5px);
+      color: var(--ink-secondary);
+      max-width: 580px;
+      margin: 0 auto 32px;
+      line-height: 1.75;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      height: 44px;
+      padding: 0 22px;
+      border-radius: 10px;
+      font-size: 14.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+      border: 1px solid transparent;
+    }
+
+    .btn-primary {
+      background: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: #27272A;
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-muted);
+      transform: translateY(-1px);
+    }
+
+    .hero-meta {
+      margin-top: 18px;
+      font-size: 12.5px;
+      color: var(--ink-tertiary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .kbd {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink);
+      box-shadow: 0 1px 0 rgba(24, 24, 27, 0.08);
+    }
+
+    /* Interactive Demo Stage */
+    .stage-section {
+      padding: 20px 0 88px;
+    }
+
+    .stage-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .stage-label {
+      font-size: 13px;
+      color: var(--ink-tertiary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sample-tabs {
+      display: inline-flex;
+      background: var(--surface-muted);
+      padding: 3px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+
+    .sample-tab {
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 5px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sample-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(24, 24, 27, 0.08);
+    }
+
+    .macos-stage {
+      position: relative;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-strong);
+      background: #F6F4EE;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+    }
+
+    /* Fake Apple Books top bar */
+    .books-chrome {
+      height: 38px;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(24, 24, 27, 0.07);
+      background: rgba(255, 255, 255, 0.55);
+      font-size: 12px;
+      color: var(--ink-tertiary);
+    }
+
+    .traffic-lights {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .traffic-lights span {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: rgba(24, 24, 27, 0.14);
+    }
+
+    .books-title {
+      font-weight: 500;
+      color: var(--ink-secondary);
+      letter-spacing: 0.01em;
+    }
+
+    .books-shortcut-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      color: var(--ink-secondary);
+    }
+
+    /* Book page + floating HUD layout */
+    .books-workspace {
+      display: grid;
+      grid-template-columns: 1fr 440px;
+      gap: 28px;
+      padding: 36px 36px 40px;
+      align-items: start;
+      background:
+        radial-gradient(circle at 80% 20%, rgba(251, 191, 36, 0.07), transparent 45%),
+        linear-gradient(180deg, #FBF9F4 0%, #F5F2EA 100%);
+    }
+
+    .book-page {
+      padding: 16px 8px 16px 12px;
+      font-family: var(--font-serif);
+      color: #27272A;
+    }
+
+    .book-chapter {
+      font-family: var(--font-sans);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-tertiary);
+      margin-bottom: 18px;
+    }
+
+    .book-para {
+      font-size: 17px;
+      line-height: 1.9;
+      margin-bottom: 18px;
+      color: rgba(39, 39, 42, 0.55);
+    }
+
+    .book-para.primary {
+      color: #1F1F23;
+    }
+
+    .book-selection {
+      background: var(--highlight-bg);
+      border-bottom: 2px solid rgba(217, 119, 6, 0.45);
+      padding: 2px 3px;
+      border-radius: 3px;
+      color: #18181B;
+      transition: background 0.25s ease;
+    }
+
+    .book-footer-note {
+      margin-top: 26px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(24, 24, 27, 0.07);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      color: var(--ink-tertiary);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Native macOS HUD Floating Window Mockup */
+    .hud-window {
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid rgba(24, 24, 27, 0.12);
+      box-shadow: var(--shadow-hud);
+      overflow: hidden;
+      text-align: left;
+    }
+
+    .hud-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(24, 24, 27, 0.08);
+    }
+
+    .hud-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-book-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--ink-secondary);
+      background: rgba(24, 24, 27, 0.06);
+      padding: 2px 8px;
+      border-radius: 999px;
+      max-width: 175px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .hud-actions {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .hud-icon-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--ink-tertiary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .hud-icon-btn:hover {
+      background: rgba(24, 24, 27, 0.06);
+      color: var(--ink);
+    }
+
+    .hud-icon-btn.pinned {
+      background: rgba(37, 99, 235, 0.12);
+      color: var(--blue);
+    }
+
+    .hud-section {
+      padding: 12px 14px;
+      border-bottom: 1px solid rgba(24, 24, 27, 0.07);
+    }
+
+    .hud-section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+      gap: 8px;
+    }
+
+    .hud-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-tertiary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-clean-tag {
+      font-weight: 400;
+      color: var(--green);
+      font-size: 10.5px;
+    }
+
+    .hud-audio-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .accent-pill {
+      border: none;
+      background: rgba(24, 24, 27, 0.06);
+      color: var(--ink-secondary);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .accent-pill:hover {
+      background: rgba(24, 24, 27, 0.11);
+    }
+
+    .speak-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .speak-btn:hover,
+    .speak-btn.speaking {
+      background: rgba(37, 99, 235, 0.1);
+      color: var(--blue);
+    }
+
+    .hud-source-text {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink);
+    }
+
+    .hud-result {
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .result-block-title {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ink-tertiary);
+      margin-bottom: 4px;
+      letter-spacing: 0.02em;
+    }
+
+    .result-translation {
+      font-size: 14px;
+      line-height: 1.7;
+      color: var(--ink);
+      font-weight: 450;
+    }
+
+    .vocab-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .vocab-item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--ink-secondary);
+      padding: 6px 8px;
+      border-radius: 8px;
+      background: rgba(24, 24, 27, 0.03);
+    }
+
+    .vocab-term {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .vocab-speak {
+      flex-shrink: 0;
+      border: none;
+      background: transparent;
+      color: var(--ink-tertiary);
+      cursor: pointer;
+      padding: 2px;
+      border-radius: 4px;
+      display: grid;
+      place-items: center;
+    }
+
+    .vocab-speak:hover {
+      color: var(--blue);
+      background: rgba(37, 99, 235, 0.09);
+    }
+
+    .result-note {
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+      padding-left: 10px;
+      border-left: 2px solid rgba(24, 24, 27, 0.14);
+    }
+
+    .hud-footer {
+      padding: 8px 14px;
+      background: rgba(24, 24, 27, 0.025);
+      border-top: 1px solid rgba(24, 24, 27, 0.07);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--ink-tertiary);
+    }
+
+    /* Section Headings */
+    section.block {
+      padding: 80px 0;
+      border-top: 1px solid var(--border);
+    }
+
+    .section-head {
+      max-width: 600px;
+      margin-bottom: 44px;
+    }
+
+    .section-kicker {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 10px;
+    }
+
+    .section-title {
+      font-family: var(--font-display);
+      font-size: clamp(24px, 3.2vw, 34px);
+      font-weight: 650;
+      letter-spacing: -0.025em;
+      line-height: 1.25;
+      margin-bottom: 12px;
+    }
+
+    .section-desc {
+      color: var(--ink-secondary);
+      font-size: 15.5px;
+      line-height: 1.75;
+    }
+
+    /* Before / After Contrast */
+    .contrast-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+
+    .contrast-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .contrast-card.highlight-card {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-card);
+    }
+
+    .contrast-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-tertiary);
+    }
+
+    .contrast-card.highlight-card .contrast-badge {
+      color: var(--ink);
+    }
+
+    .raw-paste-box {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.7;
+      padding: 16px;
+      border-radius: 10px;
+      background: var(--surface-muted);
+      color: var(--ink-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .raw-noise {
+      color: #B91C1C;
+      text-decoration: line-through;
+      opacity: 0.72;
+    }
+
+    .clean-paste-box {
+      padding: 16px;
+      border-radius: 10px;
+      background: #FAF9F6;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .clean-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .meta-chip {
+      font-size: 11.5px;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(21, 128, 61, 0.09);
+      color: var(--green);
+      font-weight: 500;
+    }
+
+    .meta-chip.neutral {
+      background: var(--accent-soft);
+      color: var(--ink-secondary);
+    }
+
+    .contrast-points {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+    }
+
+    .contrast-points li {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    /* Features Grid */
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+
+    .feature-cell {
+      background: var(--surface);
+      padding: 28px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .feature-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--surface-muted);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      margin-bottom: 4px;
+    }
+
+    .feature-cell h3 {
+      font-size: 15.5px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .feature-cell p {
+      font-size: 13.5px;
+      color: var(--ink-secondary);
+      line-height: 1.7;
+    }
+
+    /* Models Strip */
+    .models-strip {
+      margin-top: 28px;
+      padding: 20px 24px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .models-list {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .model-pill {
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .privacy-note {
+      font-size: 13px;
+      color: var(--ink-tertiary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Quick Start */
+    .install-layout {
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .terminal-card {
+      background: #18181B;
+      color: #F4F4F5;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .terminal-head {
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: #A1A1AA;
+    }
+
+    .copy-btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #F4F4F5;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .copy-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .terminal-body {
+      padding: 20px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.95;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .t-prompt {
+      color: #71717A;
+      user-select: none;
+    }
+
+    .t-comment {
+      color: #71717A;
+    }
+
+    .steps-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .step-item {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--surface-muted);
+      border: 1px solid var(--border-strong);
+      font-size: 12px;
+      font-weight: 600;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .step-item h4 {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 3px;
+    }
+
+    .step-item p {
+      font-size: 13px;
+      color: var(--ink-secondary);
+      line-height: 1.6;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 36px 0 48px;
+      font-size: 13px;
+      color: var(--ink-tertiary);
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links {
+      display: flex;
+      gap: 20px;
+    }
+
+    .footer-links a:hover {
+      color: var(--ink);
+    }
+
+    /* Subtle streaming fade */
+    .fade-in {
+      animation: fadeIn 0.28s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(3px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .books-workspace {
+        grid-template-columns: 1fr;
+        padding: 24px;
+      }
+      .contrast-grid,
+      .install-layout {
+        grid-template-columns: 1fr;
+      }
+      .features-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .brand-sub,
+      .nav-links .hide-sm {
+        display: none;
+      }
+      .hero {
+        padding: 52px 0 36px;
+      }
+      .features-grid {
+        grid-template-columns: 1fr;
+      }
+      .books-workspace {
+        padding: 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a href="#" class="brand">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+          </svg>
+        </span>
+        <span>语境译读</span>
+        <span class="brand-sub">BookContextTranslator</span>
+      </a>
+      <nav class="nav-links">
+        <a href="#why" class="hide-sm">价值对比</a>
+        <a href="#features" class="hide-sm">核心能力</a>
+        <a href="#quickstart" class="hide-sm">快速开始</a>
+        <a href="https://github.com/chengshaoli/BookContextTranslator" target="_blank" rel="noopener" class="nav-github">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+          </svg>
+          GitHub
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container">
+        <div class="hero-eyebrow">
+          <span class="eyebrow-dot"></span>
+          <span>macOS 13+ 原生菜单栏应用 · 专为 Apple Books 精读设计</span>
+        </div>
+        <h1>在全屏图书里，<br/>不打断阅读的语境精读。</h1>
+        <p class="hero-desc">
+          划选英文句子，按 <span class="kbd">⌥T</span>，原生毛玻璃卡片贴靠书页弹出。自动剥离 Apple Books 摘录版权尾巴、携带书名语境，一次呈现自然译文、熟词僻义与长难句拆解。
+        </p>
+        <div class="hero-actions">
+          <a href="#quickstart" class="btn btn-primary">
+            快速构建使用
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </a>
+          <a href="https://github.com/chengshaoli/BookContextTranslator" target="_blank" rel="noopener" class="btn btn-secondary">
+            查看源码 (v1.0.0)
+          </a>
+        </div>
+        <div class="hero-meta">
+          <span>SwiftUI &amp; AppKit 原生构建</span>
+          <span>·</span>
+          <span>支持 DeepSeek / OpenAI / Gemini / Ollama</span>
+          <span>·</span>
+          <span>API Key 仅存本机</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Live Preview -->
+    <section class="stage-section" aria-label="交互式产品演示">
+      <div class="container">
+        <div class="stage-controls">
+          <div class="stage-label">
+            <span>交互预览 · 点击切换书摘，或点击朗读按钮试听发音</span>
+          </div>
+          <div class="sample-tabs" role="tablist" aria-label="书摘示例">
+            <button class="sample-tab active" data-sample="0" role="tab" aria-selected="true">Beyond Feelings</button>
+            <button class="sample-tab" data-sample="1" role="tab" aria-selected="false">The Psychology of Money</button>
+            <button class="sample-tab" data-sample="2" role="tab" aria-selected="false">Thinking, Fast and Slow</button>
+          </div>
+        </div>
+
+        <div class="macos-stage">
+          <div class="books-chrome">
+            <div class="traffic-lights" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <div class="books-title" id="chromeBookTitle">Apple Books · Beyond Feelings (全屏)</div>
+            <div class="books-shortcut-pill">
+              <span>已划词</span>
+              <span class="kbd">⌥T</span>
+            </div>
+          </div>
+
+          <div class="books-workspace">
+            <!-- Left: Apple Books Page -->
+            <article class="book-page">
+              <div class="book-chapter" id="bookChapter">Chapter 3 · What Is Truth?</div>
+              <p class="book-para" id="bookParaBefore"></p>
+              <p class="book-para primary">
+                <span class="book-selection" id="bookSelection"></span>
+              </p>
+              <p class="book-para" id="bookParaAfter"></p>
+              <div class="book-footer-note">
+                <span id="bookAuthor">Vincent Ryan Ruggiero</span>
+                <span id="bookPageNum">第 64 页 · 全屏阅读</span>
+              </div>
+            </article>
+
+            <!-- Right: Native macOS HUD Floating Card -->
+            <aside class="hud-window" aria-label="语境译读悬浮窗演示">
+              <div class="hud-header">
+                <div class="hud-title">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+                  <span>语境译读</span>
+                </div>
+                <span class="hud-book-badge" id="hudBookBadge" title="当前上下文书籍">Beyond Feelings</span>
+                <div class="hud-actions">
+                  <button class="hud-icon-btn" id="pinBtn" title="固定窗口（点外部不自动收起）" aria-label="固定窗口">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+                  </button>
+                </div>
+              </div>
+
+              <div class="hud-section">
+                <div class="hud-section-head">
+                  <div class="hud-label">
+                    <span>原文</span>
+                    <span class="hud-clean-tag">· 已自动清理摘录尾巴</span>
+                  </div>
+                  <div class="hud-audio-controls">
+                    <button class="accent-pill" id="accentBtn" title="切换发音口音">US</button>
+                    <button class="speak-btn" id="speakSentenceBtn" title="朗读整句 (⌘L)">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                      <span>朗读</span>
+                    </button>
+                  </div>
+                </div>
+                <div class="hud-source-text" id="hudSourceText"></div>
+              </div>
+
+              <div class="hud-result" id="hudResultBody">
+                <div>
+                  <div class="result-block-title">语境译文</div>
+                  <div class="result-translation" id="hudTranslation"></div>
+                </div>
+                <div>
+                  <div class="result-block-title">难词与熟词僻义</div>
+                  <ul class="vocab-list" id="hudVocabList"></ul>
+                </div>
+                <div>
+                  <div class="result-block-title">结构点拨</div>
+                  <div class="result-note" id="hudStructure"></div>
+                </div>
+              </div>
+
+              <div class="hud-footer">
+                <span>剪贴板已无痕恢复</span>
+                <span>按 Esc 收起 · ⌘L 朗读</span>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Value Contrast: Before vs After -->
+    <section class="block" id="why">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">为什么需要它</div>
+          <h2 class="section-title">普通翻译软件，不懂你在读一本书。</h2>
+          <p class="section-desc">
+            在 Apple Books 里读英文原版书时，真正打断沉浸感的往往不是生词本身，而是反复切屏、清理版权尾巴、以及脱离上下文的机械直译。
+          </p>
+        </div>
+
+        <div class="contrast-grid">
+          <div class="contrast-card">
+            <div class="contrast-badge">传统流程 · 复制到网页或通用翻译</div>
+            <div class="raw-paste-box">
+              “Critical thinking is not merely the accumulation of facts, but the discipline to suspend judgment when evidence falls short.”<br/><br/>
+              <span class="raw-noise">摘录来自<br/>Beyond Feelings<br/>Vincent Ryan Ruggiero<br/>https://books.apple.com/...<br/>此材料可能受版权保护。</span>
+            </div>
+            <ul class="contrast-points">
+              <li><span>×</span><span>全屏阅读被迫切出窗口，思路瞬间中断</span></li>
+              <li><span>×</span><span>Apple Books 附带的版权尾巴污染译文，且覆盖原有剪贴板</span></li>
+              <li><span>×</span><span>只给字面直译，看不出熟词在书中的准确含义</span></li>
+            </ul>
+          </div>
+
+          <div class="contrast-card highlight-card">
+            <div class="contrast-badge">语境译读 · 划词直按 ⌥T</div>
+            <div class="clean-paste-box">
+              <div class="clean-meta-row">
+                <span class="meta-chip">已剥离版权尾巴与断行连字符</span>
+                <span class="meta-chip neutral">上下文：Beyond Feelings</span>
+              </div>
+              <div style="font-size: 13.5px; color: var(--ink); line-height: 1.65;">
+                “批判性思维不仅仅是事实的堆砌，更是在证据不足时克制下结论的自律。”
+              </div>
+            </div>
+            <ul class="contrast-points">
+              <li><span>✓</span><span>直接在全屏图书页弹出原生毛玻璃浮窗，阅后按 Esc 即散</span></li>
+              <li><span>✓</span><span>自动提取书名送给模型，取词后无痕恢复你的剪贴板</span></li>
+              <li><span>✓</span><span>同步精讲难词、熟词僻义与长难句逻辑，并支持一键美/英音朗读</span></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section class="block" id="features">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">核心能力</div>
+          <h2 class="section-title">克制而完整的原生体验。</h2>
+          <p class="section-desc">
+            纯 Swift 原生开发，常驻 macOS 菜单栏，没有多余界面，只在你遇到卡壳的句子时出现。
+          </p>
+        </div>
+
+        <div class="features-grid">
+          <div class="feature-cell">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg>
+            </div>
+            <h3>全屏毛玻璃悬浮窗</h3>
+            <p>基于 macOS HUD 材质，支持在 Apple Books 全屏阅读状态下直接贴靠书页弹出，按 Esc 收起或一键固定。</p>
+          </div>
+
+          <div class="feature-cell">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/><path d="M8 7h8"/><path d="M8 11h6"/></svg>
+            </div>
+            <h3>Apple Books 智能清理</h3>
+            <p>自动去除中英文摘录版权尾巴、外层弯引号与 PDF/EPUB 断行连字符，同时提取书名作为上下文。</p>
+          </div>
+
+          <div class="feature-cell">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+            </div>
+            <h3>三层流式精读</h3>
+            <p>流式输出自然译文、难词与熟词僻义精讲、长难句逻辑拆解；简单句自动省略冗余分析。</p>
+          </div>
+
+          <div class="feature-cell">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+            </div>
+            <h3>原生英语语音朗读</h3>
+            <p>基于 AVFoundation，支持 ⌘L 一键朗读整句、美音/英音即时切换、语速调节及难词单点发音。</p>
+          </div>
+
+          <div class="feature-cell">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
+            </div>
+            <h3>无痕剪贴板恢复</h3>
+            <p>快捷键触发模拟取词后，立即还原你原本的剪贴板内容，不影响日常复制粘贴工作流。</p>
+          </div>
+
+          <div class="feature-cell">
+            <div class="feature-icon" aria-hidden="true">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/></svg>
+            </div>
+            <h3>自由模型 · 本机隐私</h3>
+            <p>直连你偏好的云端或本地模型，无中间服务器；API Key 仅保存在本机 macOS 偏好设置中。</p>
+          </div>
+        </div>
+
+        <div class="models-strip">
+          <div class="models-list">
+            <span class="model-pill">DeepSeek</span>
+            <span class="model-pill">OpenAI</span>
+            <span class="model-pill">Google Gemini</span>
+            <span class="model-pill">Ollama（本地免费）</span>
+            <span class="model-pill">OpenAI 兼容接口</span>
+          </div>
+          <div class="privacy-note">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>完全开源 · 无数据收集 · API Key 仅存本地</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quick Start -->
+    <section class="block" id="quickstart">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">快速开始</div>
+          <h2 class="section-title">几行命令，构建你的专属译读助手。</h2>
+          <p class="section-desc">
+            要求 macOS 13+ 与 Xcode Command Line Tools，无需安装额外依赖。
+          </p>
+        </div>
+
+        <div class="install-layout">
+          <div class="terminal-card">
+            <div class="terminal-head">
+              <span>Terminal · zsh</span>
+              <button class="copy-btn" id="copyCmdBtn">复制命令</button>
+            </div>
+            <div class="terminal-body" id="installCmd"><span class="t-prompt">$ </span>git clone https://github.com/chengshaoli/BookContextTranslator.git
+<span class="t-prompt">$ </span>cd BookContextTranslator
+<span class="t-prompt">$ </span>chmod +x scripts/build_app.sh &amp;&amp; ./scripts/build_app.sh
+<span class="t-prompt">$ </span>open dist/BookContextTranslator.app</div>
+          </div>
+
+          <div class="steps-card">
+            <div class="step-item">
+              <div class="step-num">1</div>
+              <div>
+                <h4>配置模型服务商</h4>
+                <p>首次启动后选择 DeepSeek / OpenAI / Gemini 或本地 Ollama，填入 API Key 并测试连接。</p>
+              </div>
+            </div>
+            <div class="step-item">
+              <div class="step-num">2</div>
+              <div>
+                <h4>授权辅助功能（可选）</h4>
+                <p>在「系统设置 → 隐私与安全性 → 辅助功能」中开启后支持划词直译；暂不授权也可先 ⌘C 再按快捷键。</p>
+              </div>
+            </div>
+            <div class="step-item">
+              <div class="step-num">3</div>
+              <div>
+                <h4>在 Apple Books 中划词精读</h4>
+                <p>划选整句或短段落，按<span class="kbd" style="margin: 0 2px;">⌥T</span>（支持自定义）即刻弹出毛玻璃语境翻译卡片。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div>语境译读 · BookContextTranslator · 专为 macOS 英文原版阅读打磨</div>
+      <div class="footer-links">
+        <a href="https://github.com/chengshaoli/BookContextTranslator" target="_blank" rel="noopener">GitHub 仓库</a>
+        <a href="https://github.com/chengshaoli/BookContextTranslator/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://github.com/chengshaoli/BookContextTranslator/issues" target="_blank" rel="noopener">反馈建议</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const SAMPLES = [
+      {
+        book: "Beyond Feelings",
+        author: "Vincent Ryan Ruggiero",
+        chapter: "Chapter 3 · What Is Truth?",
+        page: "第 64 页 · 全屏阅读",
+        before: "Many people equate strong conviction with certainty, assuming that the intensity of a belief somehow guarantees its accuracy.",
+        selection: "Critical thinking is not merely the accumulation of facts, but the discipline to suspend judgment when evidence falls short.",
+        after: "Only by resisting the urge to leap to comfortable conclusions can we examine competing perspectives with genuine clarity.",
+        translation: "批判性思维不仅仅是事实的堆砌，更是在证据不足时克制下结论的自律。",
+        vocab: [
+          { term: "discipline", def: "n. 此处非“学科”，而是“自律、克制的习惯”" },
+          { term: "suspend judgment", def: "phr. 暂缓下判断；悬置评判（批判性思维核心表达）" },
+          { term: "fall short", def: "phr. 不足、未达到预期标准" }
+        ],
+        structure: "not merely A, but B 递进对比结构；to suspend judgment 作定语修饰 discipline，when 引导时间/条件状语从句。"
+      },
+      {
+        book: "The Psychology of Money",
+        author: "Morgan Housel",
+        chapter: "Chapter 10 · Save Money",
+        page: "第 118 页 · 全屏阅读",
+        before: "Wealth is what you don't see. It is the cars not purchased, the diamonds not bought, and the options kept open for the future.",
+        selection: "Savings without a spending goal gives you options and flexibility, the ability to wait and the opportunity to pounce.",
+        after: "Having more control over your time and options is becoming one of the most valuable currencies in the world.",
+        translation: "没有特定消费目的的储蓄能为你带来选择权与回旋余地——让你有底气等待，也有机会果断出手。",
+        vocab: [
+          { term: "flexibility", def: "n. 回旋余地、应变弹性" },
+          { term: "pounce", def: "v. 猛扑；此处为熟词僻义，喻指“敏锐抓住机会果断出手”" }
+        ],
+        structure: "逗号后的 the ability to wait and the opportunity to pounce 为同位语，具体解释前面的 options and flexibility。"
+      },
+      {
+        book: "Thinking, Fast and Slow",
+        author: "Daniel Kahneman",
+        chapter: "Part I · Two Systems",
+        page: "第 42 页 · 全屏阅读",
+        before: "When System 1 runs into difficulty, it calls on System 2 to support more detailed and specific processing that may solve the problem.",
+        selection: "A reliable way to make people believe in falsehoods is frequent repetition, because familiarity is not easily distinguished from truth.",
+        after: "Authoritarian institutions and marketers have always known this fact, relying on sheer exposure to soften skepticism.",
+        translation: "让人相信谬误的一个可靠方法就是反复重复，因为熟悉感很难与真相区分开来。",
+        vocab: [
+          { term: "falsehood", def: "n. 谬误、虚假陈述" },
+          { term: "familiarity", def: "n. 熟悉感（心理学中的曝光效应基础）" },
+          { term: "distinguish A from B", def: "phr. 将 A 与 B 区分开来" }
+        ],
+        structure: "主干为 A reliable way ... is frequent repetition；because 引导原因状语从句，点明认知偏差的底层机制。"
+      }
+    ];
+
+    let currentIndex = 0;
+    let currentAccent = "en-US";
+
+    const chromeBookTitle = document.getElementById("chromeBookTitle");
+    const bookChapter = document.getElementById("bookChapter");
+    const bookParaBefore = document.getElementById("bookParaBefore");
+    const bookSelection = document.getElementById("bookSelection");
+    const bookParaAfter = document.getElementById("bookParaAfter");
+    const bookAuthor = document.getElementById("bookAuthor");
+    const bookPageNum = document.getElementById("bookPageNum");
+    const hudBookBadge = document.getElementById("hudBookBadge");
+    const hudSourceText = document.getElementById("hudSourceText");
+    const hudTranslation = document.getElementById("hudTranslation");
+    const hudVocabList = document.getElementById("hudVocabList");
+    const hudStructure = document.getElementById("hudStructure");
+    const hudResultBody = document.getElementById("hudResultBody");
+    const accentBtn = document.getElementById("accentBtn");
+    const speakSentenceBtn = document.getElementById("speakSentenceBtn");
+    const pinBtn = document.getElementById("pinBtn");
+
+    function speakText(text, triggerBtn) {
+      if (!("speechSynthesis" in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = currentAccent;
+      utter.rate = 0.96;
+      if (triggerBtn) {
+        triggerBtn.classList.add("speaking");
+        utter.onend = () => triggerBtn.classList.remove("speaking");
+        utter.onerror = () => triggerBtn.classList.remove("speaking");
+      }
+      window.speechSynthesis.speak(utter);
+    }
+
+    function renderSample(idx) {
+      currentIndex = idx;
+      const s = SAMPLES[idx];
+      chromeBookTitle.textContent = `Apple Books · ${s.book} (全屏)`;
+      bookChapter.textContent = s.chapter;
+      bookParaBefore.textContent = s.before;
+      bookSelection.textContent = s.selection;
+      bookParaAfter.textContent = s.after;
+      bookAuthor.textContent = s.author;
+      bookPageNum.textContent = s.page;
+
+      hudBookBadge.textContent = s.book;
+      hudBookBadge.title = `当前上下文书籍：${s.book}`;
+      hudSourceText.textContent = s.selection;
+      hudTranslation.textContent = s.translation;
+      hudStructure.textContent = s.structure;
+
+      hudVocabList.innerHTML = "";
+      s.vocab.forEach((item) => {
+        const li = document.createElement("li");
+        li.className = "vocab-item";
+        li.innerHTML = `
+          <div><span class="vocab-term">${item.term}</span> — ${item.def}</div>
+          <button class="vocab-speak" title="朗读 ${item.term}" aria-label="朗读 ${item.term}">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+          </button>
+        `;
+        li.querySelector(".vocab-speak").addEventListener("click", (e) => {
+          speakText(item.term, e.currentTarget);
+        });
+        hudVocabList.appendChild(li);
+      });
+
+      hudResultBody.classList.remove("fade-in");
+      void hudResultBody.offsetWidth;
+      hudResultBody.classList.add("fade-in");
+
+      document.querySelectorAll(".sample-tab").forEach((btn, i) => {
+        const active = i === idx;
+        btn.classList.toggle("active", active);
+        btn.setAttribute("aria-selected", active ? "true" : "false");
+      });
+    }
+
+    document.querySelectorAll(".sample-tab").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        renderSample(Number(btn.dataset.sample));
+      });
+    });
+
+    accentBtn.addEventListener("click", () => {
+      currentAccent = currentAccent === "en-US" ? "en-GB" : "en-US";
+      accentBtn.textContent = currentAccent === "en-US" ? "US" : "UK";
+    });
+
+    speakSentenceBtn.addEventListener("click", () => {
+      speakText(SAMPLES[currentIndex].selection, speakSentenceBtn);
+    });
+
+    pinBtn.addEventListener("click", () => {
+      pinBtn.classList.toggle("pinned");
+    });
+
+    const copyBtn = document.getElementById("copyCmdBtn");
+    const rawCmd = [
+      "git clone https://github.com/chengshaoli/BookContextTranslator.git",
+      "cd BookContextTranslator",
+      "chmod +x scripts/build_app.sh && ./scripts/build_app.sh",
+      "open dist/BookContextTranslator.app"
+    ].join("\n");
+
+    copyBtn.addEventListener("click", async () => {
+      let copied = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(rawCmd);
+          copied = true;
+        } catch {}
+      }
+      if (!copied) {
+        const ta = document.createElement("textarea");
+        ta.value = rawCmd;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          copied = document.execCommand("copy");
+        } catch {}
+        document.body.removeChild(ta);
+      }
+      copyBtn.textContent = copied ? "已复制 ✓" : "请手动复制";
+      setTimeout(() => (copyBtn.textContent = "复制命令"), 1800);
+    });
+
+    renderSample(0);
+  </script>
+</body>
+</html>
