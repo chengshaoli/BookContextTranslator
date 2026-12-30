@@ -318,11 +318,12 @@
 
     /* Fake Apple Books top bar */
     .books-chrome {
-      height: 38px;
-      padding: 0 16px;
+      min-height: 38px;
+      padding: 8px 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       border-bottom: 1px solid rgba(24, 24, 27, 0.07);
       background: rgba(255, 255, 255, 0.55);
       font-size: 12px;
@@ -333,6 +334,7 @@
       display: flex;
       gap: 7px;
       align-items: center;
+      flex-shrink: 0;
     }
 
     .traffic-lights span {
@@ -346,6 +348,12 @@
       font-weight: 500;
       color: var(--ink-secondary);
       letter-spacing: 0.01em;
+      min-width: 0;
+      flex: 1;
+      text-align: center;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .books-shortcut-pill {
@@ -354,6 +362,8 @@
       gap: 5px;
       font-size: 11.5px;
       color: var(--ink-secondary);
+      flex-shrink: 0;
+      white-space: nowrap;
     }
 
     /* Book page + floating HUD layout */
@@ -445,9 +455,7 @@
     }
 
     .hud-book-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
+      display: inline-block;
       font-size: 11px;
       font-weight: 500;
       color: var(--ink-secondary);
@@ -458,6 +466,7 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      vertical-align: middle;
     }
 
     .hud-actions {
@@ -1019,18 +1028,132 @@
     }
 
     @media (max-width: 600px) {
+      .container {
+        padding: 0 16px;
+      }
       .brand-sub,
       .nav-links .hide-sm {
         display: none;
       }
       .hero {
-        padding: 52px 0 36px;
+        padding: 44px 0 32px;
+      }
+      .hero-eyebrow {
+        font-size: 11.5px;
+        padding: 4px 10px;
+      }
+      .hero-meta {
+        flex-direction: column;
+        gap: 6px;
+      }
+      .hero-meta .meta-sep {
+        display: none;
+      }
+      .stage-section {
+        padding: 12px 0 64px;
+      }
+      .stage-controls {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .stage-label {
+        font-size: 12px;
+        justify-content: center;
+      }
+      .sample-tabs {
+        width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        display: flex;
+      }
+      .sample-tabs::-webkit-scrollbar {
+        display: none;
+      }
+      .sample-tab {
+        white-space: nowrap;
+        flex-shrink: 0;
+        font-size: 12px;
+        padding: 6px 11px;
+      }
+      .books-chrome {
+        padding: 8px 12px;
+        gap: 8px;
+      }
+      .traffic-lights {
+        display: none;
+      }
+      .books-title {
+        text-align: left;
+        font-size: 11.5px;
+      }
+      .books-shortcut-label {
+        display: none;
+      }
+      .books-workspace {
+        padding: 16px;
+        gap: 18px;
+      }
+      .book-page {
+        padding: 4px 2px;
+      }
+      .book-para {
+        font-size: 15px;
+        line-height: 1.75;
+        margin-bottom: 12px;
+      }
+      .book-footer-note {
+        margin-top: 16px;
+        padding-top: 10px;
+        font-size: 11.5px;
+      }
+      .hud-header {
+        padding: 9px 12px;
+      }
+      .hud-book-badge {
+        max-width: 130px;
+      }
+      .hud-section,
+      .hud-result {
+        padding: 11px 12px;
+      }
+      .hud-clean-tag {
+        display: none;
+      }
+      .hud-footer {
+        padding: 8px 12px;
+        font-size: 10.5px;
+      }
+      section.block {
+        padding: 56px 0;
+      }
+      .section-head {
+        margin-bottom: 28px;
+      }
+      .contrast-card {
+        padding: 20px;
       }
       .features-grid {
         grid-template-columns: 1fr;
       }
-      .books-workspace {
-        padding: 18px;
+      .feature-cell {
+        padding: 22px 20px;
+      }
+      .models-strip {
+        padding: 16px;
+        gap: 12px;
+      }
+      .terminal-body {
+        padding: 16px;
+        font-size: 11.5px;
+      }
+      .steps-card {
+        padding: 20px;
+      }
+      .footer-inner {
+        flex-direction: column;
+        align-items: flex-start;
       }
     }
   </style>
@@ -1072,7 +1195,7 @@
         </div>
         <h1>在全屏图书里，<br/>不打断阅读的语境精读。</h1>
         <p class="hero-desc">
-          划选英文句子，按 <span class="kbd">⌥T</span>，原生毛玻璃卡片贴靠书页弹出。自动剥离 Apple Books 摘录版权尾巴、携带书名语境，一次呈现自然译文、熟词僻义与长难句拆解。
+          划选英文句子，按<span class="kbd" style="margin: 0 2px;">⌥D</span>，原生毛玻璃卡片贴靠书页弹出。自动剥离 Apple Books 摘录版权尾巴、携带书名语境，一次呈现自然译文、熟词僻义与长难句拆解。
         </p>
         <div class="hero-actions">
           <a href="#quickstart" class="btn btn-primary">
@@ -1085,9 +1208,9 @@
         </div>
         <div class="hero-meta">
           <span>SwiftUI &amp; AppKit 原生构建</span>
-          <span>·</span>
+          <span class="meta-sep">·</span>
           <span>支持 DeepSeek / OpenAI / Gemini / Ollama</span>
-          <span>·</span>
+          <span class="meta-sep">·</span>
           <span>API Key 仅存本机</span>
         </div>
       </div>
@@ -1114,8 +1237,8 @@
             </div>
             <div class="books-title" id="chromeBookTitle">Apple Books · Beyond Feelings (全屏)</div>
             <div class="books-shortcut-pill">
-              <span>已划词</span>
-              <span class="kbd">⌥T</span>
+              <span class="books-shortcut-label">已划词</span>
+              <span class="kbd">⌥D</span>
             </div>
           </div>
 
@@ -1217,7 +1340,7 @@
           </div>
 
           <div class="contrast-card highlight-card">
-            <div class="contrast-badge">语境译读 · 划词直按 ⌥T</div>
+            <div class="contrast-badge">语境译读 · 划词直按 ⌥D</div>
             <div class="clean-paste-box">
               <div class="clean-meta-row">
                 <span class="meta-chip">已剥离版权尾巴与断行连字符</span>
@@ -1356,7 +1479,7 @@
               <div class="step-num">3</div>
               <div>
                 <h4>在 Apple Books 中划词精读</h4>
-                <p>划选整句或短段落，按<span class="kbd" style="margin: 0 2px;">⌥T</span>（支持自定义）即刻弹出毛玻璃语境翻译卡片。</p>
+                <p>划选整句或短段落，按<span class="kbd" style="margin: 0 2px;">⌥D</span>（支持自定义）即刻弹出毛玻璃语境翻译卡片。</p>
               </div>
             </div>
           </div>
